@@ -4,20 +4,14 @@ name: Build H3 Slot APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'H3_Slot_Demo_Starter.zip'
-      - '.github/workflows/build.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Extract ZIP
-        run: unzip -q H3_Slot_Demo_Starter.zip -d h3slot
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -25,38 +19,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Android SDK
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager tidak ditemukan"
-            find "$SDK_ROOT" -maxdepth 4 -type f
-            exit 1
-          fi
-
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+      - name: Install Android packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Extract project ZIP
+        run: unzip -q H3_Slot_Demo_Starter.zip -d h3slot
+
       - name: Build APK
-        run: |
-          cd h3slot
-          gradle assembleDebug
+        run: cd h3slot && gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
